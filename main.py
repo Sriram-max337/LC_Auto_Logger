@@ -1,0 +1,151 @@
+from fastapi import FastAPI, HTTPException, Depends
+import requests
+from config import settings
+#from ui_pages import ui
+from schemas import StatusUpdate
+import uvicorn
+from LC_Scraper import scrape_lc_cookie,scrape_lc_username, dedupe_submissions, enrich_with_question_data, build_final_rows, lc_cookie_test
+from supabase_client import upsert_logs, get_logs_from_db, get_problem_log_with_no, update_problem_status, get_stats_from_db
+#from Notion_Client_file import sync_row_to_notion
+
+app = FastAPI(title="LC problems logger")
+
+def run_scrape_and_build(submissons):
+    deduped_data = dedupe_submissions(submissons)
+    final_rows = build_final_rows(deduped_data)
+    return final_rows
+
+@app.get("/health")
+def health_check():
+    return {"Status" : "Running..."}
+
+@app.post("/lc-scrape_with_username")
+def lc_scrape_with_username():
+    try:
+        submissions = scrape_lc_username()
+        final_submission_data = run_scrape_and_build(submissions)
+        return {"Status" : "Data from LC scraped succesfully with usernam",
+                "all_submissions_logs" : final_submission_data,
+                "total_logs" : len(final_submission_data)}
+    except Exception as e:
+        return {"Status" : "Failed", 
+                "Error" : str(e)}
+
+@app.post("/lc-scrape_with_cookie")
+def lc_scrape_with_cookie():
+    try:
+        submissons = scrape_lc_cookie()
+        final_submissions_data = run_scrape_and_build(submissons)
+        return {"Status" : "Data from LC scraped succesfully with cookies",
+                "all submissions logs" : final_submissions_data,
+                "total_logs" : len(final_submissions_data)}
+    except Exception as e:
+        return {"Status" : "Failed", 
+                "Error" : str(e)}
+
+@app.post("/db-push")
+def db_push():
+    try:
+        final_rows = run_scrape_and_build()
+        upsert_logs(final_rows)
+        return {"Status" : "Data pushed to DB successfully",
+                "total_rows" : len(final_rows)}
+    except Exception as e:
+        return {"Status" : "Failed",
+                "Error" : str(e)}
+
+@app.post("/db-push_with_lc_username_scraping")
+def db_push_with_username_scraping():
+    try:
+        submissions = scrape_lc_username()
+        final_submission_data = run_scrape_and_build(submissions)
+        upsert_logs(final_submission_data)
+        return {"Status" : "Data scraped with LC username succesfully pushed into db",
+                "all_submissions_logs" : final_submission_data,
+                "total_logs" : len(final_submission_data)}
+    except Exception as e:
+        return {"Status" : "Failed", 
+                "Error" : str(e)}
+
+@app.post("/lc-cookies_test")
+def test_lc_cookies():
+    try:
+        resp = lc_cookie_test()
+        return {"Status" : resp}
+    except Exception as e:
+        return {"Error" : str(e)}
+    
+@app.post("/db-push_with_lc_username_scraping")
+def db_push_with_cookie_scraping():
+    try:
+        submissions = scrape_lc_cookie()
+        final_submission_data = run_scrape_and_build(submissions)
+        upsert_logs(final_submission_data)
+        return {"Status" : "Data scraped with LC cookie succesfully pushed into db",
+                "all_submissions_logs" : final_submission_data,
+                "total_logs" : len(final_submission_data)}
+    except Exception as e:
+        return {"Status" : "Failed", 
+                "Error" : str(e)}
+    
+
+
+@app.post("/notion-push")
+def notion_push():
+    try:
+        db_logs = get_logs_from_db()
+        if db_logs["Status"] != "Failed":
+            #for row in db_logs["all_logs_from_db"]:
+                #sync_row_to_notion(row)
+            return {"Status" : "DB Logs pushed to notion succesfully",
+                    "total_logs" : len(db_logs["all_logs_from_db"])}
+        else:
+            return {"Status" : db_logs["Status"],
+                    "Error" : db_logs["Error"]}
+    except Exception as e:
+        return {"Status" : "Failed",
+            "Error" : str(e)}
+
+@app.post("/all-sync")
+def all_sync():
+    pass
+
+@app.get("/get-problem_log_from_db/{problem_no}")
+def get_problem_log(problem_no : str):
+    try:
+        resp = get_problem_log_with_no(problem_no)
+        return resp
+    except Exception as e:
+        return {"Status" : "Failed",
+                "Error" : str(e)}
+
+@app.get("/get-all_logs_from_db")
+def get_all_logs_from_db():
+    try:
+        resp = get_logs_from_db()
+        return resp
+    except Exception as e:
+        return {"Status" : "Failed",
+                "Error" : str(e)}
+
+@app.patch("/update-status/{problem_no}")
+def update_status(problem_no : str, status_update = StatusUpdate):
+    try:
+        resp = update_problem_status(problem_no, status_update.problem_status)
+        return resp
+    except Exception as e:
+        return {"Status" : "Failed",
+                "Error" : str(e)}
+    
+@app.get("/get-stats")
+def get_stats():
+    try:
+        resp = get_stats_from_db()
+        return resp
+    except Exception as e:
+        return {"Status" : "Failed",
+                "Error" : str(e)}
+    
+
+if __name__ == "__main__":
+    uvicorn.run("main:app", reload=True, port=8000)
