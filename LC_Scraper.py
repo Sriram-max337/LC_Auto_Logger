@@ -53,7 +53,7 @@ def scrape_lc_username():
                 }
             }
         """,
-        "variables": {"username": settings.lc_username, "limit": 20}
+        "variables": {"username": settings.lc_username, "limit": 5}
     }
     try:
         resp = requests.post(lc_url, json=payload, headers=headers)

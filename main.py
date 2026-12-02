@@ -57,7 +57,7 @@ def db_push():
 def db_push_with_username_scraping():
     submissons = scrape_lc_username()
     if submissons["Status"] != "Failed":
-        final_submisson_data = run_scrape_and_build(submissons)
+        final_submisson_data = run_scrape_and_build(submissons["raw_data"])
         upsert_logs(final_submisson_data)
         return {"Status" : "Data scraped with LC username succesfully pushed into db",
                 "all_submissions_logs" : final_submisson_data,
@@ -135,7 +135,7 @@ def update_status(problem_no : str, status_update = StatusUpdate):
     
 @app.get("/get-stats")
 def get_stats():
-    res = get_all_logs_from_db()
+    res = get_stats_from_db()
     if res["Status"] == "Failed":
         raise HTTPException(status_code=500, detail=res["Detail"])
     return res
