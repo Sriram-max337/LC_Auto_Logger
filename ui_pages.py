@@ -45,6 +45,14 @@ def dashboard():
     
     ui.button("DB Push with LC username scraping",on_click=db_push_with_lc_cookie_scraping)
 
+    def db_to_notion_sync():
+        ui.notify("Syncing data to Notion...", type="info")
+        resp = requests.post(f"{API_BASE}/notion-push")
+        ui.notify(resp["Status"], type="positive")
+        ui.notify(resp["total_logs"], type="info")
+
+    ui.button("Notion Sync", on_click=db_to_notion_sync)
+    
     problem_no_input = ui.input("Problem no")
     result_label = ui.label()
     status_select = ui.select(["Solved","Solving","Mark"], label="New Status")

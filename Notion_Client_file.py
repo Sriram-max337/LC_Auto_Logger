@@ -53,3 +53,4 @@ def sync_row_to_notion(row : dict):
         update_notion_page(existing_id, row)
     else:
         push_to_notion(row)
+
