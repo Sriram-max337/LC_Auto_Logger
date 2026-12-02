@@ -4,7 +4,9 @@ import requests
 from config import settings
 from supabase_client import upsert_logs
 from fastapi import HTTPException
+import logging
 
+logger = logging.getLogger(__name__)
 lc_url = "https://leetcode.com/graphql"  # Fixed endpoint
 
 headers = {
@@ -59,9 +61,20 @@ def scrape_lc_username():
         raw = data["data"]["recentAcSubmissionList"]
         for sub in raw:
             sub["statusDisplay"] = "Accepted"
-        return raw
-    except Exception as e:
-        return {"Error" : str(e)}
+        return {"Status" : "Succeded",
+                "raw_data" : raw}
+    except requests.TimeoutError as e:
+        logger.error(f"LC request timed out: {str(e)}")
+        return {"Status" : "Failed",
+                "Detail" : f"Error type: {str(e)}"}
+    except requests.ConnectionError as e:
+        logger.error(f"LC connection error: {str(e)}")
+        return {"Status" : "Failed",
+                "Detail" : f"Error type: {str(e)}"}
+    except requests.HTTPError as e:
+        logger.error(f"LC returned bad status: {str(e)}")
+        return {"Status" : "Failed",
+                "Detail" : f"HTTP Error: str(e)"}
 
 import requests
 
@@ -74,11 +87,21 @@ def lc_cookie_test():
         resp = requests.post(lc_url, json=payload_test, cookies=cookies, headers=headers)
         resp.raise_for_status()  
         data = resp.json()
-        return bool(data.get("data", {}).get("userStatus", {}).get("isSignedIn"))
+        return {"Status" : "Succeded",
+                "Cookie_check":bool(data.get("data", {}).get("userStatus", {}).get("isSignedIn"))}
         
-    except Exception as e:
-        print(f"Cookie error : {str(e)}")
-        return False
+    except requests.TimeoutError as e:
+        logger.error(f"LC request timed out: {str(e)}")
+        return {"Status" : "Failed",
+                "Detail" : f"Error type: {str(e)}"}
+    except requests.ConnectionError as e:
+        logger.error(f"LC connection error: {str(e)}")
+        return {"Status" : "Failed",
+                "Detail" : f"Error type: {str(e)}"}
+    except requests.HTTPError as e:
+        logger.error(f"LC returned bad status: {str(e)}")
+        return {"Status" : "Failed",
+                "Detail" : f"HTTP Error: str(e)"}
 
 #Scrape using lc cookie
 def scrape_lc_cookie() -> list[dict]:
@@ -88,24 +111,35 @@ def scrape_lc_cookie() -> list[dict]:
         all_submissions = []
         offset = 0
         limit = 20
+        try:
 
-        while True:
-            payload["variables"] = {"offset": offset, "limit": limit}
-            resp = requests.post(lc_url, json=payload, cookies=cookies, headers=headers)
-            resp.raise_for_status()
+            while True:
+                payload["variables"] = {"offset": offset, "limit": limit}
+                resp = requests.post(lc_url, json=payload, cookies=cookies, headers=headers)
+                resp.raise_for_status()
 
-            data = resp.json()["data"]["submissionList"]
-            all_submissions.extend(data["submissions"])
+                data = resp.json()["data"]["submissionList"]
+                all_submissions.extend(data["submissions"])
 
-            if not data["hasNext"]:
-                break
+                if not data["hasNext"]:
+                    break
 
-            offset += limit
-            time.sleep(0.5)
-
-        return all_submissions
+                offset += limit
+                time.sleep(0.5)
+            return all_submissions
+        except requests.TimeoutError as e:
+            logger.error(f"LC request timed out: {str(e)}")
+            return {"Status" : "Failed",
+                    "Detail" : f"Error type: {str(e)}"}
+        except requests.ConnectionError as e:
+            logger.error(f"LC connection error: {str(e)}")
+            return {"Status" : "Failed",
+                    "Detail" : f"Error type: {str(e)}"}
+        except requests.HTTPError as e:
+            logger.error(f"LC returned bad status: {str(e)}")
+            return {"Status" : "Failed",
+                    "Detail" : f"HTTP Error: str(e)"}
     return []
-
 
 def dedupe_submissions(raw_submissions: list[dict]) -> dict:
     deduped = {}
@@ -143,9 +177,22 @@ def enrich_with_question_data(slug: str) -> dict:
         """,
         "variables": {"titleSlug": slug},
     }
-    resp = requests.post(lc_url, json=q_payload, cookies=cookies, headers=headers)
-    resp.raise_for_status()
-    return resp.json()["data"]["question"]
+    try:
+        resp = requests.post(lc_url, json=q_payload, cookies=cookies, headers=headers)
+        resp.raise_for_status()
+        return resp.json()["data"]["question"]
+    except requests.TimeoutError as e:
+        logger.error(f"LC request timed out: {str(e)}")
+        return {"Status" : "Failed",
+                "Detail" : f"Error type: {str(e)}"}
+    except requests.ConnectionError as e:
+        logger.error(f"LC connection error: {str(e)}")
+        return {"Status" : "Failed",
+                "Detail" : f"Error type: {str(e)}"}
+    except requests.HTTPError as e:
+        logger.error(f"LC returned bad status: {str(e)}")
+        return {"Status" : "Failed",
+                "Detail" : f"HTTP Error: str(e)"}
 
 
 def build_final_rows(deduped: dict) -> list[dict]:

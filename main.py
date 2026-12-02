@@ -23,27 +23,26 @@ def health_check():
 
 @app.post("/lc-scrape_with_username")
 def lc_scrape_with_username():
-    try:
-        submissions = scrape_lc_username()
+    submissions = scrape_lc_username()
+    if submissions["Status"] != "Failed":
         final_submission_data = run_scrape_and_build(submissions)
-        return {"Status" : "Data from LC scraped succesfully with usernam",
+        return {"Status" : "Data from LC scraped succesfully with username",
                 "all_submissions_logs" : final_submission_data,
                 "total_logs" : len(final_submission_data)}
-    except Exception as e:
-        return {"Status" : "Failed", 
-                "Error" : str(e)}
+    else:
+        raise HTTPException(status_code=500, detail=submissions["Detail"])
+    
 
 @app.post("/lc-scrape_with_cookie")
 def lc_scrape_with_cookie():
-    try:
-        submissons = scrape_lc_cookie()
-        final_submissions_data = run_scrape_and_build(submissons)
+    submissons = scrape_lc_cookie()
+    if submissons["Status"] != "Failed":
+        final_submissons_data = run_scrape_and_build(submissons)
         return {"Status" : "Data from LC scraped succesfully with cookies",
-                "all submissions logs" : final_submissions_data,
-                "total_logs" : len(final_submissions_data)}
-    except Exception as e:
-        return {"Status" : "Failed", 
-                "Error" : str(e)}
+                "all submissions logs" : final_submissons_data,
+                "total_logs" : len(final_submissons_data)}
+    else:
+        raise HTTPException(status_code=500, detail=submissons["Detail"])
 
 @app.post("/db-push")
 def db_push():
@@ -56,37 +55,36 @@ def db_push():
 
 @app.post("/db-push_with_lc_username_scraping")
 def db_push_with_username_scraping():
-    try:
-        submissions = scrape_lc_username()
-        final_submission_data = run_scrape_and_build(submissions)
-        upsert_logs(final_submission_data)
+    submissons = scrape_lc_username()
+    if submissons["Status"] != "Failed":
+        final_submisson_data = run_scrape_and_build(submissons)
+        upsert_logs(final_submisson_data)
         return {"Status" : "Data scraped with LC username succesfully pushed into db",
-                "all_submissions_logs" : final_submission_data,
-                "total_logs" : len(final_submission_data)}
-    except Exception as e:
-        return {"Status" : "Failed", 
-                "Error" : str(e)}
+                "all_submissions_logs" : final_submisson_data,
+                "total_logs" : len(final_submisson_data)}
+    else:
+        raise HTTPException(status_code=500, detail=submissons["Detail"])
 
 @app.post("/lc-cookies_test")
 def test_lc_cookies():
-    try:
-        resp = lc_cookie_test()
-        return {"Status" : resp}
-    except Exception as e:
-        return {"Error" : str(e)}
+    resp = lc_cookie_test()
+    if resp["Status"] != "Failed":
+        return {"Status" : resp["Status"],
+                "Cookie_working" : resp["Cookie_check"]}
+    else:
+        raise HTTPException(status_code=500, detail=resp["Detail"])
     
 @app.post("/db-push_with_lc_username_scraping")
 def db_push_with_cookie_scraping():
-    try:
-        submissions = scrape_lc_cookie()
-        final_submission_data = run_scrape_and_build(submissions)
-        upsert_logs(final_submission_data)
-        return {"Status" : "Data scraped with LC cookie succesfully pushed into db",
-                "all_submissions_logs" : final_submission_data,
-                "total_logs" : len(final_submission_data)}
-    except Exception as e:
-        return {"Status" : "Failed", 
-                "Error" : str(e)}
+    submissons = scrape_lc_cookie()
+    if submissons["Status"] != "Failed":
+        final_submisson_data = run_scrape_and_build(submissons)
+        upsert_logs(final_submisson_data)
+        return {"Status" : "Data scraped with LC username succesfully pushed into db",
+                "all_submissions_logs" : final_submisson_data,
+                "total_logs" : len(final_submisson_data)}
+    else:
+        raise HTTPException(status_code=500, detail=submissons["Detail"])
     
 @app.post("/notion-push")
 def notion_push():
