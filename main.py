@@ -8,7 +8,6 @@ from supabase_client import upsert_logs, get_logs_from_db, get_problem_log_with_
 from Notion_Client_file import sync_row_to_notion
 from logging_config import setup_logging
 
-
 app = FastAPI(title="LC problems logger")
 setup_logging()
 
@@ -113,7 +112,9 @@ def get_problem_log(problem_no : str):
         raise HTTPException(status_code=500, detail=res["Detail"])
     if res["Status"] == "Problem not found":
         raise HTTPException(status_code=404, detail=f"{res["Status"]}: {res["problem_no"]}")
-    return res
+    return {"Status" : res["Status"],
+            "Detail" : res["Detail"],
+            "problem_log" : res["problem_log"]}
 
 @app.get("/get-all_logs_from_db")
 def get_all_logs_from_db():

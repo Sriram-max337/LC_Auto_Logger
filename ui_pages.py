@@ -10,6 +10,7 @@ def dashboard():
     stats_container = ui.row()
 
     def refresh_status():
+        ui.notify("Refreshing...")
         stats_container.clear()
         resp = requests.get(f"{API_BASE}/get-stats").json(
         )
@@ -21,20 +22,7 @@ def dashboard():
 
     refresh_status()
 
-    def trigger_sync():
-        try:
-            ui.notify("Syncing...", type="info")
-            resp = requests.post(f"{API_BASE}/get-stats")
-            resp.raise_for_status()
-            ui.notify("Sync complete", type="positive")
-            refresh_status()
-            refresh_table()
-        except requests.HTTPError as e:
-            ui.notify(f"Sync failed: {e}", type="negative")
-        except requests.RequestException as e:
-            ui.notify(f"Connection error: {e}", type="positive")
-
-    ui.button("Sync Now", on_click=trigger_sync)
+    ui.button("Refresh", on_click=refresh_status)
 
     def db_push_with_lc_username_scraping():
         try:
@@ -76,7 +64,7 @@ def dashboard():
 
     def search_problem():
         try:
-            resp = requests.get(f"{API_BASE}/get-problem_log_from_db/{problem_no_input.value}").json()
+            resp = requests.get(f"{API_BASE}/get-problem_log_from_db/{problem_no_input.value}")
             resp.raise_for_status()
             data = resp.json()["problem_log"]
             result_label.text = f"{data["problem_title"]} - current status: {data["status"]}"
@@ -92,7 +80,7 @@ def dashboard():
     def update_status():
         try:
             resp = requests.patch(f"{API_BASE}/update-status{problem_no_input.value}",
-                              json={"problem_status":status_select.value}).json()
+                              json={"problem_status":status_select.value})
             resp.raise_for_status()
             ui.notify("Status Updated",type="positive")
             search_problem()
